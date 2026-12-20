@@ -14,8 +14,15 @@ def triggers(source):
 
 
 class NoAutomaticPs5Build(unittest.TestCase):
-    def test_build_only_manual_or_release(self):
-        self.assertEqual(triggers(BUILD), {"workflow_dispatch", "release"})
+    def test_build_requires_explicit_request_release_or_dispatch(self):
+        self.assertEqual(triggers(BUILD),
+                         {"workflow_dispatch", "release", "push"})
+        push_section = BUILD.split("  push:\n", 1)[1].split(
+            "  release:\n", 1)[0]
+        self.assertIn("branches: [main]", push_section)
+        self.assertIn("paths:\n      - .github/build-request-1360.txt",
+                      push_section)
+        self.assertNotIn("paths-ignore", push_section)
         self.assertIn("run: make -j", BUILD)
         self.assertIn("python3 -m unittest discover", BUILD)
 

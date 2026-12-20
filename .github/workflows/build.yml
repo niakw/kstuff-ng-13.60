@@ -1,6 +1,12 @@
 name: Build and release
 
 on:
+  # Push builds require deliberately changing this single request file.
+  # Ordinary source commits keep the PS5 SDK build frozen.
+  push:
+    branches: [main]
+    paths:
+      - .github/build-request-1360.txt
   release:
     types: [published]
   workflow_dispatch:

@@ -64,3 +64,17 @@ These findings **do not** prove the original DualSense power-on issue is fixed:
 Do not change firmware offsets or shorten A53 timeout/quiet periods without
 hardware data. Retain the known-good ELF and run only one targeted console
 qualification after explicit build approval.
+
+## Approved one-shot build request (2026-12-20)
+
+Once the 14 host tests and both CodeQL jobs passed, the console owner
+explicitly approved a build if the audit was sufficient. The connected
+GitHub tool cannot issue a direct workflow_dispatch, so a strictly
+path-filtered `push` trigger on `.github/build-request-1360.txt`
+was introduced. This is *not* an automatic source-code build; only
+an intentional edit to the request file, a manual dispatch, or a published
+release starts the SDK compilation. The static CI safeguard asserts the
+exact path filter and prevents accidental broadening of the build trigger.
+
+Candidate build status and artifact must be verified from GitHub Actions;
+nothing is deployed to the physical console automatically.

@@ -1,0 +1,6 @@
+kstuff-ng 13.60: one candidate PS5 build authorized by owner on 2026-12-20.
+Source verification before request:
+- 14/14 host Python contracts: pass
+- CodeQL Advanced (actions and C/C++): pass
+- 247 original source blobs identical to current upstream v1.05
+Build once from this exact main commit. Do not autodeploy.
