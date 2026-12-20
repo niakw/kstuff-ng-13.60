@@ -1,0 +1,24 @@
+name: Host-only regression checks
+
+# Intentionally does not compile a PS5 payload or install the PS5 SDK.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out source (no submodule checkout needed)
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run firmware, power-lifecycle and CI safeguards
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v

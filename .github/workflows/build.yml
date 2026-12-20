@@ -1,9 +1,6 @@
 name: Build and release
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   release:
     types: [published]
   workflow_dispatch:
@@ -22,10 +19,8 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      - name: Check 13.60 lifecycle and firmware profile contracts
-        run: |
-          python3 -m unittest discover -s tests -p 'test_power_lifecycle.py' -v
-          python3 -m unittest discover -s tests -p 'test_fw1360_contract.py' -v
+      - name: Check host-only contracts before SDK build
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: Install build tools
         run: |
