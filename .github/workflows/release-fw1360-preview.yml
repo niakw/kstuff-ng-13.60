@@ -1,0 +1,92 @@
+name: Publish 13.60 shutdown fork preview (single approved artifact)
+
+# Run only when the explicit one-shot release request file changes.
+# Uses an existing, verified CI artifact; does not compile another ELF.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/release-request-1360.txt'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Download the already-built and validated ELF
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: 758a900abe9c2f4802e9d902665bcb2721be71d1
+          SOURCE_RUN: '50617978375'
+        run: |
+          set -euo pipefail
+          actual_commit="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" --jq '.head_sha')"
+          actual_conclusion="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" --jq '.conclusion')"
+          test "$actual_commit" = "$SOURCE_COMMIT"
+          test "$actual_conclusion" = 'success'
+          mkdir -p dist
+          gh run download "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" --name kstuff-elf --dir dist
+          test -s dist/kstuff.elf
+          (cd dist && sha256sum --check kstuff.elf.sha256)
+          readelf -h dist/kstuff.elf | grep -q 'ELF64'
+
+      - name: Create preview release, upload both assets, then publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: 'v1.05-fw13.60-shutdown.1'
+          SOURCE_COMMIT: '758a900abe9c2f4802e9d902665bcb2721be71d1'
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release $TAG already exists; refusing to overwrite its files"
+            exit 1
+          fi
+          cat >"$RUNNER_TEMP/release-notes.md" <<'END_RELEASE_NOTES'
+          # kstuff-ng v1.05 — PS5 13.60 shutdown fix (fork preview)
+          
+          **Unofficial community release of `niakw/kstuff-ng-13.60`.** Provided so PS5 13.60 users can use the shutdown stability improvements while the [upstream PR #95](https://github.com/EchoStretch/kstuff-ng/pull/95) is reviewed. This is **not** an official EchoStretch release.
+          
+          ## Changes
+          
+          - Recognize full system shutdown (`SHUTDOWN_ON_GOING`, state 100) separately from rest/standby.
+          - Quiesce FPKG/A53 work, retained mount handling and ShellUI patching during full shutdown.
+          - Deny pending ShellCore suspend/resume gate requests safely with FAILED + ACK + IDLE instead of waiting for timeouts.
+          - Bound the ShellUI watcher event wait without adding idle process scans.
+          - Harden startup and error paths when shutdown is already underway.
+          - Preserve existing 13.60 offsets and A53 quiet-window timings.
+          
+          ## Compatibility and validation
+          
+          - **Target/field test:** PS5 firmware **13.60**. The contributor reports successful console testing of the updated ELF; no independent root-cause trace is claimed.
+          - **SDK build:** [successful build](https://github.com/niakw/kstuff-ng-13.60/actions/runs/50617978375) from the exact source commit tagged by this release.
+          - **Regression checks:** [14/14 passed](https://github.com/niakw/kstuff-ng-13.60/actions/runs/50617978189).
+          - **Static analysis:** [CodeQL passed for C/C++ and Actions](https://github.com/niakw/kstuff-ng-13.60/actions/runs/50617978257).
+          - Other firmware versions have **not** been hardware-qualified for this fork change.
+          
+          ## Download
+          
+          Download `kstuff.elf` below, alongside `kstuff.elf.sha256`. Keep your current known-working ELF as a backup before replacing your existing kstuff-ng payload.
+          
+          The SHA-256 file can be verified with `sha256sum -c kstuff.elf.sha256` from the directory containing both files.
+          
+          **Upstream contribution:** [EchoStretch/kstuff-ng PR #95](https://github.com/EchoStretch/kstuff-ng/pull/95)
+          
+          **Source provenance:** `758a900abe9c2f4802e9d902665bcb2721be71d1` (the successful PS5 build commit).
+          END_RELEASE_NOTES
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --target "$SOURCE_COMMIT" \
+            --title 'kstuff-ng v1.05 — PS5 13.60 shutdown fix (fork preview)' \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --draft --prerelease
+          gh release upload "$TAG" dist/kstuff.elf dist/kstuff.elf.sha256 \
+            --repo "$GITHUB_REPOSITORY"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          assets_valid="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --json isDraft,isPrerelease,assets \
+            --jq '(.isDraft == false) and (.isPrerelease == true) and (([.assets[].name] | sort) == ["kstuff.elf", "kstuff.elf.sha256"])')"
+          test "$assets_valid" = 'true'
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url --jq '.url'

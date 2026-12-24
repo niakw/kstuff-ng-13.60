@@ -1,0 +1,6 @@
+One-time approval: publish the existing PS5 firmware 13.60 ELF.
+Build run: 50617978375
+Built from source: 758a900abe9c2f4802e9d902665bcb2721be71d1
+GitHub release tag: v1.05-fw13.60-shutdown.1
+Publication date: 2026-12-24
+No new SDK build requested. Use the already-verified GitHub Actions artifact.
