@@ -1,5 +1,11 @@
 # PS5 13.60 fork parity and validation audit — 2026-12-20
 
+> **Historical note (2026-12-27):** This audit describes the repository on
+> 2026-12-20, when it was still a fork. `niakw/kstuff-ng-13.60` is now a
+> standalone repository. For current validation status and the full-shutdown
+> guard, see [PS5_13_60_SHUTDOWN_LIFECYCLE.md](PS5_13_60_SHUTDOWN_LIFECYCLE.md)
+> and release `v1.05-fw13.60-shutdown.2`.
+
 ## Scope and reproducibility
 
 Compared complete GitHub Git tree blob hashes for `niakw/kstuff-ng-13.60`

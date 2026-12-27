@@ -1,5 +1,20 @@
 # PS5 13.60 full-shutdown guard
 
+## Validation status — 2026-12-27
+
+Two console tests on PS5 firmware 13.60 passed with the ELF from release
+`v1.05-fw13.60-shutdown.2` (SHA-256
+`386f6751b78d824e01ab95c8affe3b35f4181fba5da777ffc276bed516a663cb`):
+
+- 2026-12-26: one fresh launch and one full shutdown completed without the
+  brief power-on/off symptom or a startup failure.
+- 2026-12-27: a second console test after a long session completed without
+  the issue.
+
+These two successful tests do not prove a permanent hardware fix. Repeated
+full-shutdown cycles, rest mode / Connected Standby resume, and controller
+power-on remain unverified.
+
 ## Field report — 2026-12-25
 
 The user reports that the issue recurred after the earlier positive test. During full shutdown the console appeared to turn back on for about two seconds and then turn off again. The paired DualSense could not start it. After pressing the console power button, startup appeared to stop briefly before the console booted normally. No on-screen error was reported.
@@ -8,7 +23,7 @@ The user first noticed the issue after updating to kstuff-ng v1.05. The exact EL
 
 ## Revised diagnosis — 2026-12-25
 
-Comparison of kstuff-ng v1.04, v1.05 and this fork added two facts:
+Comparison of kstuff-ng v1.04, v1.05 and this repository added two facts:
 
 - v1.05 merged `beb7ff0` (PR #68), which allows `MAIN_ON_STANDBY` (500)
   resume and adds a bounded non-awake gate denial. Upstream issue #85 reports
@@ -75,27 +90,29 @@ the state is still 500 or 1000.
 
 ## Limits
 
-This is a precautionary hardening change. A sustained hardware fix has not
-been verified. The guard and cleanup need at least one successful state/status
-poll while the OS is still running; a sudden power cut, blocked scheduler, OS
-panic, or state loss before that observation cannot be handled. The one-shot
-cleanup is best-effort and is not retried during shutdown. After shutdown has
-been seen, read/open failures do not re-enable FPKG operations.
+This is a precautionary hardening change. The exact root cause is not
+established. Two console tests on 13.60 passed, but a sustained hardware fix
+has not been verified. The guard and cleanup need at least one successful
+state/status poll while the OS is still running; a sudden power cut, blocked
+scheduler, OS panic, or state loss before that observation cannot be handled.
+The one-shot cleanup is best-effort and is not retried during shutdown. After
+shutdown has been seen, read/open failures do not re-enable FPKG operations.
 The native ShellCore suspend/resume wrapper and its bounded timeouts remain
 unchanged. Pending requests observed after full shutdown began are completed
 as FAILED, never as READY; do not make the hook fail open without evidence
 that retained mount contexts are safe.
 SDK compilation and static tests cannot validate physical shutdown.
 
-For isolated PS5 13.60 qualification, preserve a known-working ELF for
-rollback. The preview ELF published on 2026-12-24 does not contain this
-revision. With other payload versions unchanged, test full shutdown (with and
-without a retained FPKG mount), rest mode and `BG_DAILY_CHECK` resume,
-front-button cold boot, controller-button power-on and the brief power-on
-symptom. Record klog `manager: state=... status=...` transitions and
-differentiate an actual failed power-off from a finished shutdown followed by
-controller wake failure. Do not autodeploy a candidate until those cycles are
-verified.
+The ELF in release `v1.05-fw13.60-shutdown.2` contains this revision. Repeated
+full-shutdown cycles, rest mode / Connected Standby resume, and controller
+power-on remain unverified. For further PS5 13.60 qualification, preserve a
+known-working ELF for rollback. With other payload versions unchanged, test
+repeated full shutdowns (with and without a retained FPKG mount), rest mode
+and `BG_DAILY_CHECK` resume, front-button cold boot, controller-button
+power-on and the brief power-on symptom. Record klog
+`manager: state=... status=...` transitions and differentiate an actual
+failed power-off from a finished shutdown followed by controller wake
+failure. Do not autodeploy a new candidate until those cycles are verified.
 
 ## Follow-up hardening (2026-12-20)
 

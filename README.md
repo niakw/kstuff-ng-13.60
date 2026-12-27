@@ -3,27 +3,30 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/EchoStretch/kstuff-ng/releases/latest"><img src="https://img.shields.io/github/v/release/EchoStretch/kstuff-ng?style=for-the-badge&color=a78bfa&labelColor=171b2b" alt="Latest kstuff-ng release"></a>
+  <a href="https://github.com/niakw/kstuff-ng-13.60/releases/latest"><img src="https://img.shields.io/github/v/release/niakw/kstuff-ng-13.60?style=for-the-badge&color=a78bfa&labelColor=171b2b" alt="Latest kstuff-ng 13.60 release"></a>
   <a href="#compatibility"><img src="https://img.shields.io/badge/PS5-1.00_to_13.60-67e8f9?style=for-the-badge&labelColor=171b2b" alt="PS5 firmware 1.00 to 13.60 - see compatibility"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-c4b5fd?style=for-the-badge&labelColor=171b2b" alt="GPL-3.0 license"></a>
 </p>
 
 <p align="center">
   <strong>FPKG support. FSELF loading. Integrated rest-mode handling.</strong><br>
+  Unofficial PS5 13.60 repository: kstuff-ng v1.05 with the full-shutdown guard from upstream PR #95.<br>
   Next-generation PS5 kstuff by EchoStretch and the community, built on sleirsgoevy's original kstuff.
 </p>
 
 <p align="center">
-  <a href="https://github.com/EchoStretch/kstuff-ng/releases/latest"><strong>Download</strong></a> &nbsp; / &nbsp;
+  <a href="https://github.com/niakw/kstuff-ng-13.60/releases/latest"><strong>Download</strong></a> &nbsp; / &nbsp;
   <a href="#getting-started">Getting started</a> &nbsp; / &nbsp;
   <a href="#compatibility">Compatibility</a> &nbsp; / &nbsp;
   <a href="#building-from-source">Build</a> &nbsp; / &nbsp;
-  <a href="https://github.com/EchoStretch/kstuff-ng/issues">Report an issue</a>
+  <a href="https://github.com/EchoStretch/kstuff-ng/pull/95">Upstream PR #95</a>
 </p>
 
 ---
 
-**[kstuff-ng](https://github.com/EchoStretch/kstuff-ng)** is the next-generation PlayStation 5 kstuff payload, built on **[sleirsgoevy's original kstuff](https://github.com/sleirsgoevy/ps4jb-payloads/tree/bd-jb)** in the `bd-jb` branch of `ps4jb-payloads`. See the [release history](https://github.com/EchoStretch/kstuff-ng/releases) for published builds and release notes.
+**[kstuff-ng](https://github.com/EchoStretch/kstuff-ng)** is the next-generation PlayStation 5 kstuff payload, built on **[sleirsgoevy's original kstuff](https://github.com/sleirsgoevy/ps4jb-payloads/tree/bd-jb)** in the `bd-jb` branch of `ps4jb-payloads`.
+
+This repository ([niakw/kstuff-ng-13.60](https://github.com/niakw/kstuff-ng-13.60)) is an unofficial, standalone repository for PS5 firmware **13.60**. It contains upstream kstuff-ng v1.05 with the full-shutdown guard proposed in [PR #95](https://github.com/EchoStretch/kstuff-ng/pull/95). See its [releases](https://github.com/niakw/kstuff-ng-13.60/releases) for builds and release notes. The official project, issue tracker and release history are at [EchoStretch/kstuff-ng](https://github.com/EchoStretch/kstuff-ng).
 
 ## What it does
 
@@ -40,10 +43,29 @@ kstuff-ng provides kernel and shell patches for **fake packages (FPKGs)** and **
 > [!IMPORTANT]
 > kstuff-ng requires an existing exploit and a compatible payload loader that supplies the PS5 Payload SDK arguments and kernel read/write primitives. Loading this ELF is a step in an established jailbreak setup; the ELF does not provide the initial exploit.
 
+> [!NOTE]
+> This is not an official EchoStretch release. The full-shutdown change was tested on PS5 13.60 only.
+
+## Shutdown fix (firmware 13.60)
+
+On firmware 13.60, a user reported a power-on/off issue after full shutdown with kstuff-ng v1.05. The cause is not proven. This repository carries a precautionary guard from [upstream PR #95](https://github.com/EchoStretch/kstuff-ng/pull/95):
+
+- Detect full shutdown or reboot from both `SceSystemStateMgrInfo` and `SceSystemStateMgrStatus`, while keeping rest mode (`MAIN_ON_STANDBY`) distinct.
+- Close FPKG readiness and release the persistent A53 transport once on shutdown, then stop A53, mount and security-flag work.
+- Deny pending ShellCore gate requests safely and avoid new ShellUI patches during shutdown.
+- Refuse hook installation during shutdown or reboot, and wait for `WORKING` during boot.
+
+Validation on PS5 13.60 with the ELF from release [`v1.05-fw13.60-shutdown.2`](https://github.com/niakw/kstuff-ng-13.60/releases/tag/v1.05-fw13.60-shutdown.2) (SHA-256 `386f6751b78d824e01ab95c8affe3b35f4181fba5da777ffc276bed516a663cb`):
+
+- 2026-12-26: one fresh launch and one full shutdown completed without the brief power-on/off symptom or a startup failure.
+- 2026-12-27: a second console test after a long session completed without the issue.
+
+Still unverified: repeated full-shutdown cycles, rest mode / Connected Standby resume, and controller power-on. Two successful shutdowns do not prove a permanent fix. See [docs/PS5_13_60_SHUTDOWN_LIFECYCLE.md](docs/PS5_13_60_SHUTDOWN_LIFECYCLE.md) for technical details and the remaining limits.
+
 ## Getting started
 
 1. **Check compatibility.** Confirm your console firmware and loader are suitable for the release you intend to use.
-2. **Download the payload.** Get **`kstuff.elf`** (and its matching **`kstuff.elf.sha256`**) from the [latest release](https://github.com/EchoStretch/kstuff-ng/releases/latest).
+2. **Download the payload.** Get **`kstuff.elf`** (and its matching **`kstuff.elf.sha256`**) from the [latest release](https://github.com/niakw/kstuff-ng-13.60/releases/latest). The current release is `v1.05-fw13.60-shutdown.2`.
 3. **Load the payload.** Use your existing exploit's compatible ELF-loading workflow to launch the downloaded ELF.
 4. **Wait for FPKG readiness.** Allow patch installation to finish before launching an FPKG. The success notification begins with **`FPKG patch installed successfully`** and can include the successful attempt numbers.
 
@@ -76,9 +98,12 @@ Compare the calculated hash with the first field in the accompanying `kstuff.elf
 
 The **v1.05 release declares firmware support from 1.00 to 13.60**. DevKit and TestKit support was added in v1.02. Compatibility still depends on the exact firmware, console type, and available exploit/loader. Consult the selected release's notes for build-specific changes and reported testing.
 
+The full-shutdown guard in this repository was tested only on PS5 firmware 13.60 in two console tests (2026-12-26 and 2026-12-27). Other firmware versions have not been hardware-qualified for this change.
+
 | Scope | Status |
 | :--- | :--- |
 | **Release firmware range** | 1.00 to 13.60, as stated in the release notes. |
+| **Shutdown guard (this repository)** | Tested on PS5 13.60 only. Repeated cycles, rest mode / Connected Standby resume and controller power-on remain unverified. |
 | **Console types** | Retail, DevKit, and TestKit paths are present. |
 | **Retail 1.05, 1.10, 1.11, 1.13** | The current source disables the FPKG/resume manager on these versions because their retail ShellCore hook sites are absent. Core firmware recognition alone does not imply FPKG availability. |
 | **14.xx** | Outside the declared release range. Standard builds cap FPKG support at 13.60 even though newer core offsets exist. |
@@ -124,12 +149,12 @@ Download and extract `ps5-payload-sdk.zip` from the [PS5 Payload SDK releases](h
 With the SDK and SQLite prepared:
 
 ```sh
-git clone --recurse-submodules https://github.com/EchoStretch/kstuff-ng.git
-cd kstuff-ng
+git clone --recurse-submodules https://github.com/niakw/kstuff-ng-13.60.git
+cd kstuff-ng-13.60
 make -j"$(nproc)"
 ```
 
-The output is **`kstuff.elf`** in the repository root. To reproduce a specific published release, check out its tag (such as `v1.05`) and run `git submodule update --init --recursive` before `make`.
+The output is **`kstuff.elf`** in the repository root. To reproduce a specific published release, check out its tag (such as `v1.05-fw13.60-shutdown.2`) and run `git submodule update --init --recursive` before `make`.
 
 <details>
 <summary><strong>Build options and maintenance</strong></summary>
@@ -166,7 +191,7 @@ The NG build uses the root Makefile. The older kstuff-lite build script and debu
 | **`app.db patch failed`** | Capture the SQLite error text along with the payload version and the preceding initialization logs. |
 | **Problems after rest mode** | Include whether the failure occurred during suspend, resume, or the next app launch, and attach the `kstuff-ng: fpkg-resume:` logs if available. |
 
-For [bug reports](https://github.com/EchoStretch/kstuff-ng/issues), include the **release tag or commit**, **firmware**, **console type**, **exploit/loader**, **payload order**, reproducible steps, and relevant logs. Identify whether you used a prebuilt release or a custom build, and list any changed build options.
+Issues are disabled in this repository. For [bug reports](https://github.com/EchoStretch/kstuff-ng/issues) or feedback on the shutdown guard, use [EchoStretch/kstuff-ng PR #95](https://github.com/EchoStretch/kstuff-ng/pull/95). Include the **release tag or commit**, **firmware**, **console type**, **exploit/loader**, **payload order**, reproducible steps, and relevant logs. Identify whether you used a prebuilt release or a custom build, and list any changed build options.
 
 ## Credits
 
@@ -185,8 +210,9 @@ kstuff-ng is licensed under the [GNU General Public License v3.0](LICENSE). Thir
 ---
 
 <p align="center">
-  <a href="https://github.com/EchoStretch/kstuff-ng/releases/latest">Download latest</a> &nbsp; / &nbsp;
-  <a href="https://github.com/EchoStretch/kstuff-ng/releases">Release history</a> &nbsp; / &nbsp;
-  <a href="https://github.com/EchoStretch/kstuff-ng/issues">Report an issue</a> &nbsp; / &nbsp;
+  <a href="https://github.com/niakw/kstuff-ng-13.60/releases/latest">Download latest</a> &nbsp; / &nbsp;
+  <a href="https://github.com/niakw/kstuff-ng-13.60/releases">Release history</a> &nbsp; / &nbsp;
+  <a href="https://github.com/EchoStretch/kstuff-ng/pull/95">Upstream PR #95</a> &nbsp; / &nbsp;
+  <a href="https://github.com/EchoStretch/kstuff-ng">Official kstuff-ng</a> &nbsp; / &nbsp;
   <a href="https://github.com/sleirsgoevy/ps4jb-payloads/tree/bd-jb">Original kstuff</a>
 </p>
